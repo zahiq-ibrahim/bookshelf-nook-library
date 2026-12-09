@@ -2,7 +2,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useState } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Field, Spinner } from "@/components/ui-basic";
-import { Api, getToken, parseApiError, setPendingEmail } from "@/lib/api";
+import { Api, getToken, parseApiError, setPendingEmail, setToken } from "@/lib/api";
 
 export const Route = createFileRoute("/signup")({
   ssr: false,
@@ -34,17 +34,13 @@ function Signup() {
     setBusy(true);
     const email = f.email.trim();
     try {
-      await Api.signup({ ...f, email, userName: f.userName.trim() });
+      const data = await Api.signup({ ...f, email, userName: f.userName.trim() });
       setPendingEmail(email);
-      navigate({ to: "/verify-email" });
+      setToken(data.token);
+      navigate({ to: "/", replace: true });
     } catch (err) {
       const p = parseApiError(err, "Could not sign up.");
       if (p.status === 409) {
-        if (/pending|verif/i.test(p.message) && !/already verified/i.test(p.message)) {
-          setPendingEmail(email);
-          navigate({ to: "/verify-email" });
-          return;
-        }
         setPendingEmail(email);
         setMsg({ text: "An account with this email already exists.", login: true });
       } else {

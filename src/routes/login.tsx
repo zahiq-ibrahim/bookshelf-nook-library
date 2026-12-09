@@ -36,11 +36,6 @@ function Login() {
       navigate({ to: "/", replace: true });
     } catch (err) {
       const p = parseApiError(err, "Could not log in.");
-      if (p.status === 403) {
-        Api.resendOtp(em).catch(() => {});
-        navigate({ to: "/verify-email" });
-        return;
-      }
       if (p.status === 401) setMsg("Invalid email or password.");
       else { setErrs(p.fieldErrors); if (!Object.keys(p.fieldErrors).length) setMsg(p.message); }
       setBusy(false);

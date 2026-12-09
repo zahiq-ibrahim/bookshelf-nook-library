@@ -1,6 +1,6 @@
 # The Book Cabinet — frontend
 
-Frontend for the Book Library API: email-OTP signup, login, password reset, and a personal library drawn as a wooden book cabinet.
+Frontend for the Book Library API: email and password signup and login, password reset by email code, and a personal library drawn as a wooden book cabinet.
 
 ## Setup
 1. `bun install`

@@ -92,10 +92,8 @@ type AuthData = { user: { id: string; email: string }; token: string };
 export const Api = {
   health: () => api.get("/health/hello"),
 
-  signup: (b: { userName: string; email: string; password: string }) => api.post("/auth/signup", b),
-  verifyOtp: (b: { email: string; otp: string }) =>
-    api.post<{ data: AuthData }>("/auth/verify-otp", b).then((r) => r.data.data),
-  resendOtp: (email: string) => api.post("/auth/resend-otp", { email }),
+  signup: (b: { userName: string; email: string; password: string }) =>
+    api.post<{ data: AuthData }>("/auth/signup", b).then((r) => r.data.data),
   login: (b: { email: string; password: string }) =>
     api.post<{ data: AuthData }>("/auth/login", b).then((r) => r.data.data),
   resetPasswordRequest: (email: string) => api.post("/auth/reset-password-request", { email }),
@@ -104,7 +102,7 @@ export const Api = {
 
   me: () =>
     api
-      .get<{ data: { id: string; email: string; isEmailVerified: boolean } }>("/users/me")
+      .get<{ data: { id: string; email: string } }>("/users/me")
       .then((r) => r.data.data),
 
   searchByName: (bookName: string, signal?: AbortSignal) =>
