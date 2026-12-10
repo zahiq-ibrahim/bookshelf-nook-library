@@ -28,6 +28,7 @@ export const api: AxiosInstance = axios.create({
 });
 /** Root client: public /library/:userId, no token. */
 export const rootApi: AxiosInstance = axios.create({ baseURL: API_BASE_URL, timeout: 20000 });
+const adminApi = axios.create({ baseURL: `${API_BASE_URL}/api/v1/admin`, timeout: 30000 });
 
 api.interceptors.request.use((config) => {
   const t = getToken();
@@ -88,6 +89,25 @@ export function parseApiError(err: unknown, fallback = "Something went wrong. Pl
 
 // ---------- endpoints ----------
 type AuthData = { user: { id: string; email: string }; token: string };
+
+export interface AdminStats {
+  summary: { totalLibraries: number; totalBooks: number; booksRead: number; unreadBooks: number };
+  libraries: Array<{ id: string; name: string; totalBooks: number; booksRead: number }>;
+  page: number;
+  totalPages: number;
+}
+
+export const AdminApi = {
+  login: (credentials: { email: string; password: string }) =>
+    adminApi.post<{ data: { token: string; expiresIn: number } }>("/login", credentials)
+      .then((response) => response.data.data),
+  stats: (token: string, page: number, signal: AbortSignal) =>
+    adminApi.get<{ data: AdminStats }>("/stats", {
+      headers: { Authorization: `Bearer ${token}` },
+      params: { page },
+      signal,
+    }).then((response) => response.data.data),
+};
 
 export const Api = {
   health: () => api.get("/health/hello"),
