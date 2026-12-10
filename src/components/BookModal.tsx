@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BookOpen } from "lucide-react";
 import { Api, parseApiError } from "@/lib/api";
 import { authorsText, normalizeColor, yearText, type SavedBook, type ShelfBook } from "@/lib/books";
 import { toast } from "@/lib/toast";
@@ -6,8 +7,8 @@ import { Modal, Spinner } from "./ui-basic";
 
 function Cover({ url, color, title }: { url?: string | null; color: string; title: string }) {
   const [failed, setFailed] = useState(false);
-  if (url && !failed) return <img className="cover" src={url} alt={`Cover of ${title}`} onError={() => setFailed(true)} />;
-  return <div className="cover cover--block" style={{ background: color }} aria-label="No cover image" role="img" />;
+  if (url && !failed) return <img className="cover" src={url} alt={`Cover of ${title}`} decoding="async" onError={() => setFailed(true)} />;
+  return <div className="cover cover--block" style={{ background: color }} aria-label="No cover image" role="img"><BookOpen size={22} aria-hidden /></div>;
 }
 
 function Swatch({ color }: { color: string }) {
@@ -16,16 +17,26 @@ function Swatch({ color }: { color: string }) {
   );
 }
 
-/** Owner popup: loads full saved book, supports edit + remove. */
+/** Saved books already carry detail data. Older summaries can fetch it on demand. */
 export function BookModal({
-  shelf, onClose, onReadChanged, onRemoved,
+  shelf, onClose, onSaved, onRemoved,
 }: {
   shelf: ShelfBook;
   onClose: () => void;
-  onReadChanged: (from: boolean, to: boolean) => void;
+  onSaved: (id: string, caption: string, from: boolean, read: boolean) => void;
   onRemoved: (id: string, wasRead: boolean) => void;
 }) {
-  const [book, setBook] = useState<SavedBook | null>(null);
+  const [book, setBook] = useState<SavedBook | null>(() => typeof shelf.read === "boolean" ? ({
+    _id: shelf.id,
+    title: shelf.title,
+    authors: shelf.authors,
+    publishYear: shelf.publishYear,
+    numberOfPages: shelf.numberOfPages,
+    coverColor: shelf.color,
+    coverUrl: shelf.coverUrl,
+    caption: shelf.caption,
+    read: shelf.read,
+  }) : null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [read, setRead] = useState(false);
@@ -34,16 +45,19 @@ export function BookModal({
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    Api.getBook(shelf.id)
+    if (typeof shelf.read === "boolean") return;
+    const controller = new AbortController();
+    Api.getBook(shelf.id, controller.signal)
       .then((b) => {
-        if (!alive) return;
+        if (controller.signal.aborted) return;
         if (!b) return setError("Could not load this book.");
         setBook(b);
       })
-      .catch((e) => alive && setError(parseApiError(e, "Could not load this book.").message));
-    return () => { alive = false; };
-  }, [shelf.id]);
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(parseApiError(e, "Could not load this book.").message);
+      });
+    return () => controller.abort();
+  }, [shelf.id, shelf.read]);
 
   const color = normalizeColor(book?.coverColor ?? shelf.color);
   const title = book?.title || shelf.title;
@@ -55,7 +69,7 @@ export function BookModal({
     setBusy("save");
     try {
       await Api.editBook({ bookId: shelf.id, caption, read });
-      onReadChanged(!!book.read, read);
+      onSaved(shelf.id, caption, !!book.read, read);
       setBook({ ...book, read, caption });
       setEditing(false);
       toast("Book updated.", "success");
@@ -80,7 +94,7 @@ export function BookModal({
   return (
     <Modal label={title} onClose={onClose}>
       <div className="book-detail">
-        <Cover url={book?.coverUrl} color={color} title={title} />
+        <Cover key={book?.coverUrl ?? shelf.coverUrl} url={book?.coverUrl ?? shelf.coverUrl} color={color} title={title} />
         <div className="book-detail__info">
           <h2 className="book-detail__title">{title}</h2>
           <p className="muted">{authorsText(book?.authors ?? shelf.authors)}</p>
@@ -133,20 +147,7 @@ export function BookModal({
 }
 
 /** Public popup: summary only (get-book is protected). */
-export function SummaryModal({ shelf: base, onClose }: { shelf: ShelfBook; onClose: () => void }) {
-  const [full, setFull] = useState<SavedBook | null>(null);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let alive = true;
-    Api.getBook(base.id)
-      .then((b) => { if (alive && b) setFull(b); })
-      .catch(() => {})
-      .finally(() => alive && setLoading(false));
-    return () => { alive = false; };
-  }, [base.id]);
-  const shelf: ShelfBook = full
-    ? { ...base, coverUrl: full.coverUrl ?? base.coverUrl, caption: full.caption ?? base.caption, read: full.read ?? base.read, color: full.coverColor ?? base.color }
-    : base;
+export function SummaryModal({ shelf, onClose }: { shelf: ShelfBook; onClose: () => void }) {
   const color = normalizeColor(shelf.color);
   return (
     <Modal label={shelf.title} onClose={onClose}>
@@ -155,7 +156,6 @@ export function SummaryModal({ shelf: base, onClose }: { shelf: ShelfBook; onClo
         <div className="book-detail__info">
           <h2 className="book-detail__title">{shelf.title}</h2>
           <p className="muted">{authorsText(shelf.authors)}</p>
-          {loading && <p className="loading-row"><Spinner /> Loading details…</p>}
           <dl className="facts">
             <dt>Published</dt><dd>{yearText(shelf.publishYear)}</dd>
             <dt>Pages</dt><dd>{shelf.numberOfPages ?? "—"}</dd>

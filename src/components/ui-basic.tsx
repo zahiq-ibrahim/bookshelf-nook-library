@@ -28,15 +28,30 @@ export function Modal({
   closeRef.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
+    const dialog = ref.current;
+    dialog?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); closeRef.current(); }
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeRef.current();
+      }
+      if (e.key !== "Tab" || !dialog) return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]',
+      )].filter((element) => element.getClientRects().length > 0);
+      const current = document.activeElement;
+      const index = focusable.indexOf(current as HTMLElement);
+      if (index === -1 || (e.shiftKey ? index === 0 : index === focusable.length - 1)) {
+        e.preventDefault();
+        (e.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+      }
     };
+    const previousOverflow = document.body.style.overflow;
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
       prev?.focus?.();
     };
   }, []);

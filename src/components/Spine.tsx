@@ -1,7 +1,7 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import { authorsText, isLightColor, normalizeColor, spineHeight, spineWidth, yearText, type ShelfBook } from "@/lib/books";
 
-export function Spine({ book, onOpen, isNew }: { book: ShelfBook; onOpen: (b: ShelfBook) => void; isNew?: boolean }) {
+export const Spine = memo(function Spine({ book, onOpen, isNew }: { book: ShelfBook; onOpen: (b: ShelfBook) => void; isNew?: boolean }) {
   const bg = normalizeColor(book.color);
   const light = isLightColor(bg);
   const style = {
@@ -27,4 +27,4 @@ export function Spine({ book, onOpen, isNew }: { book: ShelfBook; onOpen: (b: Sh
       <span className="spine__meta" aria-hidden>{author}</span>
     </button>
   );
-}
+});

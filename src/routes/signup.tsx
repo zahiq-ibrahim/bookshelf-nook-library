@@ -8,10 +8,10 @@ export const Route = createFileRoute("/signup")({
   ssr: false,
   beforeLoad: () => { if (getToken()) throw redirect({ to: "/" }); },
   head: () => ({ meta: [
-    { title: "Sign up — The Book Cabinet" },
-    { name: "description", content: "Create your personal wooden book cabinet." },
-    { property: "og:title", content: "Sign up — The Book Cabinet" },
-    { property: "og:description", content: "Create your personal wooden book cabinet." },
+    { title: "Sign up — Bookshelf" },
+    { name: "description", content: "Start your personal library." },
+    { property: "og:title", content: "Sign up — Bookshelf" },
+    { property: "og:description", content: "Start your personal library." },
   ] }),
   component: Signup,
 });
@@ -54,7 +54,7 @@ function Signup() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
-    <AuthShell title="Start your cabinet" subtitle="A shelf for every book you love."
+    <AuthShell title="Create an account" subtitle="Start your personal library."
       footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
       <form onSubmit={submit} noValidate>
         <Field id="userName" label="Display name" error={errs.userName}>

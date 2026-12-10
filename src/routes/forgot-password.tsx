@@ -8,9 +8,9 @@ import { toast } from "@/lib/toast";
 export const Route = createFileRoute("/forgot-password")({
   ssr: false,
   head: () => ({ meta: [
-    { title: "Forgot password — The Book Cabinet" },
+    { title: "Forgot password — Bookshelf" },
     { name: "description", content: "Get a code to reset your password." },
-    { property: "og:title", content: "Forgot password — The Book Cabinet" },
+    { property: "og:title", content: "Forgot password — Bookshelf" },
     { property: "og:description", content: "Get a code to reset your password." },
   ] }),
   component: Forgot,

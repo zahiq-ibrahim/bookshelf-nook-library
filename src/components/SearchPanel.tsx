@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useState } from "react";
+import { BookOpen, Search } from "lucide-react";
 import { useBookSearch } from "@/hooks/useBookSearch";
 import { Api, parseApiError } from "@/lib/api";
 import { authorsText, yearText, type SavedBook, type SearchResult } from "@/lib/books";
@@ -8,37 +9,24 @@ import { Modal, Spinner } from "./ui-basic";
 function Thumb({ url, title }: { url: string | null; title: string }) {
   const [failed, setFailed] = useState(false);
   return url && !failed ? (
-    <img className="result__thumb" src={url} alt={`Cover of ${title}`} loading="lazy" onError={() => setFailed(true)} />
+    <img className="result__thumb" src={url} alt={`Cover of ${title}`} loading="lazy" decoding="async" onError={() => setFailed(true)} />
   ) : (
-    <div className="result__thumb result__thumb--none" aria-hidden>?</div>
+    <div className="result__thumb result__thumb--none" aria-hidden><BookOpen size={18} /></div>
   );
 }
 
 function PreviewDialog({ result, onClose }: { result: SearchResult; onClose: () => void }) {
-  const [state, setState] = useState<{ loading: boolean; data: SearchResult | null; error: string }>({ loading: true, data: null, error: "" });
-  useEffect(() => {
-    let alive = true;
-    if (!result.openLibraryId) { setState({ loading: false, data: result, error: "" }); return; }
-    Api.searchById(result.openLibraryId)
-      .then((d) => alive && setState({ loading: false, data: d ?? result, error: "" }))
-      .catch((e) => alive && setState({ loading: false, data: result, error: parseApiError(e).message }));
-    return () => { alive = false; };
-  }, [result]);
-  const d = state.data;
-  const title = d?.title || result.title || "Untitled";
+  const title = result.title || "Untitled";
   return (
     <Modal label={`Preview: ${title}`} onClose={onClose} size="sm">
-      {state.loading ? <p className="loading-row"><Spinner /> Loading preview…</p> : (
-        <div className="preview">
-          <Thumb url={d?.coverUrl ?? null} title={title} />
-          <div>
-            <h2 className="book-detail__title">{title}</h2>
-            <p className="muted">{authorsText(d?.authors)}</p>
-            <p>{yearText(d?.publishYear)} · {d?.numberOfPages ? `${d.numberOfPages} pages` : "Pages unknown"}</p>
-            {state.error && <p className="error-text">{state.error}</p>}
-          </div>
+      <div className="preview">
+        <Thumb url={result.coverUrl} title={title} />
+        <div>
+          <h2 className="book-detail__title">{title}</h2>
+          <p className="muted">{authorsText(result.authors)}</p>
+          <p>{yearText(result.publishYear)} · {result.numberOfPages ? `${result.numberOfPages} pages` : "Pages unknown"}</p>
         </div>
-      )}
+      </div>
       <div className="modal__actions"><span className="spacer" /><button className="btn btn--ghost" onClick={onClose}>Close</button></div>
     </Modal>
   );
@@ -77,7 +65,7 @@ function AddDialog({ result, onClose, onAdded }: { result: SearchResult; onClose
         <label htmlFor="add-caption" className="label">Caption (optional)</label>
         <textarea id="add-caption" rows={3} value={caption} onChange={(e) => setCaption(e.target.value)} disabled={busy} />
         {error && <p className="error-text" role="alert">{error}</p>}
-        {busy && <p className="loading-row"><Spinner /> Binding the spine — matching the cover colour…</p>}
+        {busy && <p className="loading-row"><Spinner /> Adding to your shelf…</p>}
         <div className="modal__actions">
           <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? <Spinner /> : "Add book"}</button>
           <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>Cancel</button>
@@ -96,14 +84,17 @@ export const SearchPanel = forwardRef<HTMLInputElement, { onAdded: (b: SavedBook
     <section className="search" aria-label="Find books">
       <form className="search__bar" role="search" onSubmit={(e) => { e.preventDefault(); s.submit(); }}>
         <label htmlFor="book-search" className="sr-only">Search books by title</label>
-        <input
-          id="book-search"
-          ref={inputRef}
-          type="search"
-          placeholder="Search for a book to add…"
-          value={s.query}
-          onChange={(e) => { s.setQuery(e.target.value); if (!e.target.value) s.clear(); }}
-        />
+        <div className="search__field">
+          <Search size={17} aria-hidden />
+          <input
+            id="book-search"
+            ref={inputRef}
+            type="search"
+            placeholder="Search for a book by title"
+            value={s.query}
+            onChange={(e) => s.setQuery(e.target.value)}
+          />
+        </div>
         <button className="btn btn--primary" type="submit" disabled={s.loading || !s.query.trim()}>
           {s.loading ? <Spinner label="Searching" /> : "Search"}
         </button>
@@ -117,8 +108,8 @@ export const SearchPanel = forwardRef<HTMLInputElement, { onAdded: (b: SavedBook
           {s.results && s.results.length > 0 && (
             <>
               <div className="results__head">
-                <span className="muted">{s.results.length} results</span>
-                <button className="btn btn--ghost btn--sm" onClick={() => { s.setQuery(""); s.clear(); }}>Clear</button>
+                <span className="muted" role="status">{s.results.length} {s.results.length === 1 ? "result" : "results"}</span>
+                <button className="btn btn--ghost btn--sm" onClick={() => s.setQuery("")}>Clear</button>
               </div>
               <ul className="results__list">
                 {s.results.map((r, i) => {

@@ -54,6 +54,9 @@ export const savedToShelf = (b: SavedBook): ShelfBook => ({
   color: b.coverColor ?? null,
   numberOfPages: b.numberOfPages ?? null,
   publishYear: b.publishYear ?? null,
+  coverUrl: b.coverUrl ?? null,
+  caption: b.caption ?? null,
+  read: b.read ?? null,
 });
 
 export const normalizeLibrary = (l: Partial<ShelfLibrary> | null | undefined): ShelfLibrary => {
@@ -131,22 +134,3 @@ export function luminance(color: string): number {
 }
 
 export const isLightColor = (c: string) => luminance(c) > 0.35;
-
-/** Greedy pack of items into rows that fit `width`. */
-export function packRows<T>(items: T[], widthOf: (t: T) => number, width: number, gap = 2): T[][] {
-  const rows: T[][] = [];
-  let row: T[] = [];
-  let used = 0;
-  for (const it of items) {
-    const w = widthOf(it);
-    if (row.length && used + gap + w > width) {
-      rows.push(row);
-      row = [];
-      used = 0;
-    }
-    used += (row.length ? gap : 0) + w;
-    row.push(it);
-  }
-  if (row.length) rows.push(row);
-  return rows;
-}

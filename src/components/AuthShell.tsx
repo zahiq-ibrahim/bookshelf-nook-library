@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Brand } from "./Brand";
 
 export function AuthShell({ title, subtitle, children, footer }: {
   title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode;
@@ -6,7 +7,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
   return (
     <main className="auth">
       <div className="auth__card">
-        <p className="auth__brand">The Book Cabinet</p>
+        <div className="auth__brand"><Brand /></div>
         <h1 className="auth__title">{title}</h1>
         {subtitle && <p className="auth__sub">{subtitle}</p>}
         {children}

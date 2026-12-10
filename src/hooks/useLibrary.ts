@@ -8,7 +8,7 @@ type Status = "loading" | "ready" | "error";
 export function useLibrary() {
   const [library, setLibrary] = useState<ShelfLibrary | null>(null);
   const [status, setStatus] = useState<Status>("loading");
-  const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const [lastAddedBookId, setLastAddedBookId] = useState<string>();
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -22,22 +22,24 @@ export function useLibrary() {
 
   useEffect(() => { load(); }, [load]);
 
-  const setCaption = (caption: string) => setLibrary((l) => (l ? { ...l, caption } : l));
+  const setCaption = useCallback((caption: string) => {
+    setLibrary((l) => (l ? { ...l, caption } : l));
+  }, []);
 
-  const addSaved = (b: SavedBook) => {
+  const addSaved = useCallback((b: SavedBook) => {
     const shelf = savedToShelf(b);
+    setLastAddedBookId(shelf.id);
     setLibrary((l) =>
       l && !l.books.some((x) => x.id === shelf.id)
         ? {
             ...l,
-            books: [...l.books, shelf],
+            books: [shelf, ...l.books],
             totalBooks: l.totalBooks + 1,
             booksRead: l.booksRead + (b.read ? 1 : 0),
           }
         : l,
     );
-    setNewIds((s) => new Set(s).add(shelf.id));
-  };
+  }, []);
 
   const removeBook = (id: string, wasRead: boolean) =>
     setLibrary((l) =>
@@ -51,12 +53,15 @@ export function useLibrary() {
         : l,
     );
 
-  const readChanged = (from: boolean, to: boolean) => {
-    if (from === to) return;
-    setLibrary((l) => (l ? { ...l, booksRead: Math.max(0, l.booksRead + (to ? 1 : -1)) } : l));
+  const updateBook = (id: string, caption: string, from: boolean, read: boolean) => {
+    setLibrary((l) => l && ({
+      ...l,
+      books: l.books.map((book) => book.id === id ? { ...book, caption, read } : book),
+      booksRead: Math.max(0, l.booksRead + Number(read) - Number(from)),
+    }));
   };
 
-  return { library, status, reload: load, setCaption, addSaved, removeBook, readChanged, newIds };
+  return { library, status, reload: load, setCaption, addSaved, removeBook, updateBook, lastAddedBookId };
 }
 
 /** Public, read-only library. */

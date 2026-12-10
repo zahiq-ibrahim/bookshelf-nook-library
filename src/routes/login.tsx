@@ -8,10 +8,10 @@ export const Route = createFileRoute("/login")({
   ssr: false,
   beforeLoad: () => { if (getToken()) throw redirect({ to: "/" }); },
   head: () => ({ meta: [
-    { title: "Log in — The Book Cabinet" },
-    { name: "description", content: "Log in to your personal book cabinet." },
-    { property: "og:title", content: "Log in — The Book Cabinet" },
-    { property: "og:description", content: "Log in to your personal book cabinet." },
+    { title: "Log in — Bookshelf" },
+    { name: "description", content: "Log in to your personal library." },
+    { property: "og:title", content: "Log in — Bookshelf" },
+    { property: "og:description", content: "Log in to your personal library." },
   ] }),
   component: Login,
 });
@@ -43,7 +43,7 @@ function Login() {
   };
 
   return (
-    <AuthShell title="Welcome back" subtitle="Your shelves are waiting."
+    <AuthShell title="Log in" subtitle="Open your personal library."
       footer={<>New here? <Link to="/signup">Sign up</Link></>}>
       <form onSubmit={submit} noValidate>
         <Field id="email" label="Email" error={errs.email}>

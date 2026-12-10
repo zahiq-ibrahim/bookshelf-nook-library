@@ -1,6 +1,6 @@
-# The Book Cabinet — frontend
+# Bookshelf — frontend
 
-Frontend for the Book Library API: email and password signup and login, password reset by email code, and a personal library drawn as a wooden book cabinet.
+Frontend for the Book Library API with email and password sign-in, password recovery, and shareable shelves of colored book spines.
 
 ## Setup
 1. `bun install`
@@ -10,5 +10,5 @@ Frontend for the Book Library API: email and password signup and login, password
 ## Notes
 - Two HTTP clients (`src/lib/api.ts`): `/api/v1/*` (sends the Bearer token) and the root client for the public `/library/:userId`.
 - The backend must allow CORS for this frontend's origin. If it doesn't, the app shows "Cannot reach server".
-- Share links: set the backend `APP_URL` to this frontend's origin, otherwise visitors open the API and see raw JSON.
+- The Share button copies a public library link on the same frontend origin you're browsing. A link copied from localhost is available on your computer. In production, set the backend `APP_URL` to the frontend origin for clients that call the share URL endpoint directly.
 - The token lives in `localStorage`; logout just deletes it.

@@ -109,9 +109,6 @@ export const Api = {
     api
       .post<{ books?: SearchResult[] }>("/books/name", { bookName }, { signal })
       .then((r) => r.data.books ?? []),
-  searchById: (id: string) =>
-    api.post<{ books?: SearchResult[] }>("/books/id", { id }).then((r) => r.data.books?.[0] ?? null),
-
   addBook: (b: { bookId: string; haveRead: boolean; caption: string }) =>
     api.post<{ book: SavedBook }>("/books/add-book", b).then((r) => r.data.book),
   getLibrary: () =>
@@ -119,8 +116,8 @@ export const Api = {
   removeBook: (bookId: string) => api.delete("/books/remove-book", { data: { bookId } }),
   editLibraryCaption: (caption: string) => api.patch("/books/edit-library-caption", { caption }),
   editBook: (b: { bookId: string; caption: string; read: boolean }) => api.patch("/books/edit-book", b),
-  getBook: (bookId: string) =>
-    api.get(`/books/get-book/${encodeURIComponent(bookId)}`).then((r) => {
+  getBook: (bookId: string, signal?: AbortSignal) =>
+    api.get(`/books/get-book/${encodeURIComponent(bookId)}`, { signal }).then((r) => {
       // Response nests book inside book — unwrap defensively.
       let b = (r.data as { book?: unknown })?.book as Record<string, unknown> | undefined;
       while (b && typeof b === "object" && b.book && typeof b.book === "object" && !b._id) {
