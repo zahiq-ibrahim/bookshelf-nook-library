@@ -42,8 +42,9 @@ api.interceptors.response.use(
     const url = error.config?.url || "";
     if (error.response?.status === 401 && !url.startsWith("/auth/")) {
       clearToken();
-      if (typeof window !== "undefined" && window.location.pathname !== "/login") {
-        window.location.assign("/login");
+      const loginPath = `${import.meta.env.BASE_URL}login`;
+      if (typeof window !== "undefined" && window.location.pathname.replace(/\/$/, "") !== loginPath) {
+        window.location.assign(loginPath);
       }
     }
     return Promise.reject(error);

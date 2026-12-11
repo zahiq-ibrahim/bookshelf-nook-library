@@ -70,8 +70,10 @@ function MyLibrary() {
     setSharing(true);
     try {
       const libraryUrl = new URL(await Api.getLibraryUrl());
-      const shareUrl = new URL(window.location.origin);
-      shareUrl.pathname = libraryUrl.pathname;
+      const libraryPath = libraryUrl.pathname.match(/\/library\/[^/]+\/?$/)?.[0];
+      if (!libraryPath) throw new Error("Missing library path");
+      const frontendBase = new URL(import.meta.env.BASE_URL, window.location.origin);
+      const shareUrl = new URL(libraryPath.slice(1), frontendBase);
       try { await navigator.clipboard.writeText(shareUrl.href); toast("Library link copied.", "success"); }
       catch { window.prompt("Copy your library link:", shareUrl.href); }
     } catch (e) {

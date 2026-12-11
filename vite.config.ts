@@ -6,10 +6,14 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const pagesBase = process.env.BOOKSHELF_PAGES_BASE;
+
 export default defineConfig({
+  ...(pagesBase ? { vite: { base: pagesBase }, nitro: false } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    ...(pagesBase ? { spa: { enabled: true } } : {}),
   },
 });
